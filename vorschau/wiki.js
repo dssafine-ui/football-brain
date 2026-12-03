@@ -814,9 +814,78 @@
 
   function mannschaft(kuerzel, seite, verloren) {
     var t = teamListe().filter(function (x) { return x.kuerzel === kuerzel; })[0];
+    var bilanz = bilanzVon(kuerzel);
     return el("span", { klasse: "mann " + seite + (verloren ? " aus" : "") }, [
+      el("span", { klasse: "rolle", text: seite === "gast" ? "Gast" : "Heim" }),
       el("span", { klasse: "kz", text: kuerzel }),
-      el("span", { klasse: "nm", text: (t && t.kurzname) || teamName(kuerzel) })
+      el("span", { klasse: "nm", text: (t && t.kurzname) || teamName(kuerzel) }),
+      bilanz ? el("span", { klasse: "bi", text: bilanz }) : null
+    ]);
+  }
+
+  function bilanzVon(kuerzel) {
+    var text = "";
+    ((daten.tabelle && daten.tabelle.divisionen) || []).forEach(function (d) {
+      (d.teams || []).forEach(function (r) {
+        if (r.kuerzel === kuerzel || r.team === kuerzel) { text = r.siege + "-" + r.niederlagen + (r.unentschieden ? "-" + r.unentschieden : ""); }
+      });
+    });
+    return text;
+  }
+
+  function stadionVon(s) {
+    var heim = teamListe().filter(function (x) { return x.kuerzel === s.heim; })[0];
+    if (s.stadion) { return s.stadion; }
+    return heim && heim.stadion ? heim.stadion + (heim.stadionOrt ? " · " + heim.stadionOrt : "") : "";
+  }
+
+  function wochentag(iso) {
+    var d = String(iso).split("-").map(Number);
+    var name = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay()];
+    return name ? name + " " + datumZeigen(iso) : datumZeigen(iso);
+  }
+
+  // Große Tafel für das nächste (sonst zuletzt gespielte) Spiel.
+  function hauptTafel(eintrag) {
+    var s = eintrag.s, de = eintrag.de;
+    var fertig = hat(s.heimPunkte) && hat(s.gastPunkte);
+    var gastGewinnt = fertig && s.gastPunkte > s.heimPunkte;
+    var heimGewinnt = fertig && s.heimPunkte > s.gastPunkte;
+    var mitte = fertig
+      ? el("span", { klasse: "stand" }, [leuchtZahl(s.gastPunkte, "gross" + (heimGewinnt ? " verloren" : "")), ":", leuchtZahl(s.heimPunkte, "gross" + (gastGewinnt ? " verloren" : ""))])
+      : s.zeit ? leuchtZahl(de.zeit, "gross") : el("span", { klasse: "spiel-zeit", text: "Zeit offen" });
+    return el("div", { klasse: "tafel haupt" }, [el("div", { klasse: "schirm" }, [
+      el("p", { klasse: "leiste" }, [el("span", { text: fertig ? "Endstand" : wochentag(de.datum) }), el("small", { text: fertig ? "Zuletzt gespielt" : "Nächstes Spiel" })]),
+      el("div", { klasse: "duell" }, [
+        mannschaft(s.gast, "gast", heimGewinnt),
+        el("div", {}, [mitte, el("p", { klasse: "unter", text: (fertig ? "" : "Anpfiff ") + datumZeigen(de.datum) + (fertig && s.zeit ? " · " + de.zeit : "") })]),
+        mannschaft(s.heim, "heim", gastGewinnt)
+      ]),
+      el("p", { klasse: "ort", text: stadionVon(s) })
+    ])]);
+  }
+
+  // Eine Zeile auf der Tagestafel: oben Gast, unten Heim.
+  function spielZeile(eintrag) {
+    var s = eintrag.s, de = eintrag.de;
+    var fertig = hat(s.heimPunkte) && hat(s.gastPunkte);
+    function team(kuerzel, punkte, sieg) {
+      var t = teamListe().filter(function (x) { return x.kuerzel === kuerzel; })[0];
+      return el("div", { klasse: "zeile" + (sieg ? " sieg" : "") }, [
+        el("b", { text: kuerzel }),
+        el("span", { text: (t && t.kurzname) || teamName(kuerzel) }),
+        el("i", { text: bilanzVon(kuerzel) }),
+        fertig ? leuchtZahl(punkte, "") : null
+      ]);
+    }
+    var uhr = !s.zeit ? "Zeit offen" : de.zeit + (de.deutsch ? " Uhr" : " Uhr ET");
+    return el("div", { klasse: "spiel" + (fertig ? " fertig" : "") }, [
+      el("div", { klasse: "paar" }, [
+        team(s.gast, s.gastPunkte, fertig && s.gastPunkte > s.heimPunkte),
+        team(s.heim, s.heimPunkte, fertig && s.heimPunkte > s.gastPunkte)
+      ]),
+      fertig ? null : s.zeit ? leuchtZahl(de.zeit) : null,
+      el("p", { text: [stadionVon(s), fertig || !s.zeit ? uhr : ""].filter(Boolean).join(" · ") })
     ]);
   }
 
@@ -840,7 +909,6 @@
     }
     if (planFilter.woche === null || wochen.indexOf(planFilter.woche) === -1) { planFilter.woche = aktuell; }
 
-    inhalt.appendChild(el("p", { klasse: "thema-info", text: "Alle Spiele der Hauptrunde " + plan.saison + ". Wähle eine Woche oder ein Team. Datum und Uhrzeit in deutscher Zeit (umgerechnet aus US-Ostzeit). Späte Spiele rutschen dadurch oft auf den nächsten Tag." }));
     var wochenAuswahl = el("select", { "aria-label": "Woche wählen" });
     wochen.forEach(function (w) {
       wochenAuswahl.appendChild(el("option", { value: String(w), text: "Woche " + w + (w === aktuell ? " (aktuell)" : "") }));
@@ -850,15 +918,27 @@
     var teamAuswahl = el("select", { "aria-label": "Team wählen" });
     optionen(teamAuswahl, teamListe().map(function (t) { return { wert: t.kuerzel, text: t.name }; }), "Alle Teams", planFilter.team);
     inhalt.appendChild(el("div", { klasse: "filter filter-spieler" }, [wochenAuswahl, teamAuswahl]));
-    var banner = el("div", { klasse: "spielwoche-banner" }, [
-      el("span", { klasse: "spielwoche-nr", text: "Woche " + aktuell }),
-      el("span", { klasse: "spielwoche-text", text: "Aktuelle Spielwoche der Hauptrunde " + plan.saison })
-    ]);
-    inhalt.insertBefore(banner, inhalt.firstChild);
     var kopf = el("p", { klasse: "thema-info" });
     var liste = el("div", { klasse: "eintraege spielplan-liste" });
     inhalt.appendChild(kopf);
     inhalt.appendChild(liste);
+
+    var leisteWochen = el("div", { klasse: "wochen" });
+    inhalt.insertBefore(leisteWochen, inhalt.firstChild);
+    function wochenKnoepfe() {
+      leeren(leisteWochen);
+      var jetzt = planFilter.woche === "alle" ? aktuell : planFilter.woche;
+      var i = wochen.indexOf(jetzt);
+      var start = Math.max(0, Math.min(i - 1, wochen.length - 3));
+      function knopf(text, woche, an) {
+        var k = el("button", { type: "button", klasse: an ? "an" : "", text: text, disabled: woche === undefined, "aria-label": woche === undefined ? text : "Woche " + woche });
+        k.addEventListener("click", function () { wochenAuswahl.value = String(woche); neuZeichnen(); });
+        leisteWochen.appendChild(k);
+      }
+      knopf("‹", wochen[i - 1], false);
+      wochen.slice(start, start + 3).forEach(function (w) { knopf("Woche " + w, w, w === planFilter.woche); });
+      knopf("›", wochen[i + 1], false);
+    }
 
     function neuZeichnen() {
       planFilter.woche = wochenAuswahl.value === "alle" ? "alle" : parseInt(wochenAuswahl.value, 10);
@@ -872,52 +952,36 @@
       }).sort(function (a, b) {
         return (a.s.woche - b.s.woche) || (a.de.stempel - b.de.stempel);
       });
-      var letzte = null;
-      // Das nächste Spiel: das erste ohne Ergebnis in der gezeigten Auswahl.
-      var naechstes = null;
-      for (var n = 0; n < treffer.length; n++) {
-        if (!hat(treffer[n].s.heimPunkte)) { naechstes = treffer[n].s; break; }
+      wochenKnoepfe();
+      // Große Tafel: das nächste Spiel ohne Ergebnis, sonst das zuletzt gespielte.
+      var haupt = treffer.filter(function (e) { return !hat(e.s.heimPunkte); })[0] || treffer[treffer.length - 1];
+      if (haupt) {
+        liste.appendChild(hauptTafel(haupt));
+        liste.appendChild(el("p", { klasse: "tafel-hinweis", text: "Deutsche Zeit · oben Gast, unten Heim" }));
       }
+      var gruppen = [];
       treffer.forEach(function (eintrag) {
-        var s = eintrag.s;
-        var de = eintrag.de;
-        var gruppe = "Woche " + s.woche + " · " + datumZeigen(de.datum);
-        if (gruppe !== letzte) { liste.appendChild(el("h3", { klasse: "gruppe", text: gruppe })); letzte = gruppe; }
-        var fertig = hat(s.heimPunkte) && hat(s.gastPunkte);
-        var heimTeam = teamListe().filter(function (x) { return x.kuerzel === s.heim; })[0];
-        var stadion = s.stadion || (heimTeam && heimTeam.stadion) || "";
-        var ort = heimTeam && heimTeam.stadionOrt && !s.stadion ? heimTeam.stadionOrt : "";
-        var istNaechstes = !fertig && naechstes && naechstes === s;
-        var gastGewinnt = fertig && s.gastPunkte > s.heimPunkte;
-        var heimGewinnt = fertig && s.heimPunkte > s.gastPunkte;
-        var klasse = "spiel-karte" + (fertig ? " fertig" : " offen") + (istNaechstes ? " naechstes" : "");
-        var mitte = fertig
-          ? el("span", { klasse: "stand" }, [
-              leuchtZahl(s.gastPunkte, heimGewinnt ? "verloren" : ""),
-              ":",
-              leuchtZahl(s.heimPunkte, gastGewinnt ? "verloren" : "")
-            ])
-          : s.zeit ? leuchtZahl(de.zeit) : el("span", { klasse: "spiel-zeit", text: "Zeit offen" });
-        liste.appendChild(el("div", { klasse: klasse }, [
-          el("div", { klasse: "schirm" }, [
-            istNaechstes ? el("span", { klasse: "spiel-marke", text: "Nächstes Spiel" }) : null,
-            el("div", { klasse: "duell" }, [
-              mannschaft(s.gast, "gast", heimGewinnt),
-              mitte,
-              mannschaft(s.heim, "heim", gastGewinnt)
-            ]),
-            el("div", { klasse: "spiel-info" }, [
-              s.zeit ? el("span", { klasse: "spiel-uhr", text: (fertig ? "Endstand · Anpfiff " : "Anpfiff ") + de.zeit + (de.deutsch ? " Uhr" : " Uhr ET") }) : null,
-              stadion ? el("span", { klasse: "spiel-stadion", text: stadion + (ort ? ", " + ort : "") }) : null
-            ])
-          ])
-        ]));
+        if (eintrag === haupt) { return; }
+        var titel = (planFilter.woche === "alle" ? "W" + eintrag.s.woche + " · " : "") + wochentag(eintrag.de.datum);
+        var g = gruppen[gruppen.length - 1];
+        if (!g || g.titel !== titel) { g = { titel: titel, spiele: [] }; gruppen.push(g); }
+        g.spiele.push(eintrag);
+      });
+      gruppen.forEach(function (g) {
+        liste.appendChild(el("div", { klasse: "tafel" }, [el("div", { klasse: "schirm" }, [
+          el("p", { klasse: "leiste" }, [el("span", { text: g.titel }), el("small", { text: g.spiele.length + (g.spiele.length === 1 ? " Spiel" : " Spiele") })])
+        ].concat(g.spiele.map(spielZeile)))]));
       });
       if (planFilter.woche !== "alle") {
         var spielt = {};
         spiele.forEach(function (s) { if (s.woche === planFilter.woche) { spielt[s.heim] = true; spielt[s.gast] = true; } });
-        var bye = teamListe().filter(function (t) { return !spielt[t.kuerzel]; }).map(function (t) { return t.name; });
-        if (bye.length && planFilter.team === "alle") { liste.appendChild(el("p", { klasse: "quelle", text: "Spielfrei (Bye): " + bye.join(", ") })); }
+        var bye = teamListe().filter(function (t) { return !spielt[t.kuerzel]; });
+        if (bye.length && planFilter.team === "alle") {
+          liste.appendChild(el("div", { klasse: "tafel" }, [el("div", { klasse: "schirm" }, [
+            el("p", { klasse: "leiste" }, [el("span", { text: "Spielfrei (Bye)" }), el("small", { text: bye.length + " Teams" })]),
+            el("div", { klasse: "frei" }, bye.map(function (t) { return el("span", { text: t.kuerzel + " " + (t.kurzname || t.name) }); }))
+          ])]));
+        }
       }
       kopf.textContent = treffer.length ? treffer.length + (treffer.length === 1 ? " Spiel" : " Spiele") : "Kein Spiel gefunden.";
     }

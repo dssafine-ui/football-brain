@@ -31,23 +31,60 @@ body { background: var(--bg); color: var(--text); }
 .heute-karte[data-zustand="erledigt"] .ring-fuell { stroke: #ffc04d; }
 #feld-ball { transition: transform .6s ease; }
 
+/* Startseite: vier kleine Karten in einer Reihe, mit Leuchtpunkt (wie im Vorschaubild) */
+.hub { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.hub-kachel { min-height: 0; align-items: center; justify-content: flex-start; gap: 8px; padding: 12px 2px; text-align: center; }
+.hub-kachel::before { position: static; width: 10px; height: 10px; flex: none; border-radius: 50%; background: #ff8a33; box-shadow: 0 0 12px #ff8a33; }
+.hub-kachel::after, .hub-kachel .hub-sym { display: none; }
+.hub-kachel .hub-titel { font-size: .7rem; letter-spacing: 0; }
+
+/* App-Bild oben im Kopf; das Vorschau-Schild bekommt eine eigene Zeile */
+.kopf .app-bild { width: 46px; height: 46px; border-radius: 12px; flex: none; }
+.kopf > .vorschau:not([hidden]) { position: static; display: table; margin: 0 0 6px auto; }
+
 /* Spielplan als Anzeigetafel */
-.spielplan-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.spiel-karte.spiel-karte { padding: 3px; border: 0; border-radius: 16px; background: linear-gradient(180deg, #3b4862, #182133 60px, #141c2c); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
-.spiel-karte.naechstes { background: linear-gradient(180deg, #ff9a4d, #6b3a1c 55px, #1b2436); }
-.schirm { padding: 10px; border-radius: 13px; background: radial-gradient(rgba(255,160,90,.075) 1px, transparent 1.5px) 0 0/5px 5px, #05070d; text-align: center; }
-.spiel-karte .spiel-marke { display: block; margin: 0 0 8px; background: none; color: #ff9a4d; font-size: .65rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; position: static; }
-.duell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; }
+.spielplan-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.wochen { display: grid; grid-template-columns: 34px repeat(3, 1fr) 34px; gap: 6px; margin-bottom: 10px; }
+.wochen button { height: 38px; padding: 0; border-radius: 12px; border: 1px solid #212c42; background: #0f1624; color: #8e9ab3; font: 700 .78rem inherit; font-family: inherit; }
+.wochen button.an { background: linear-gradient(180deg, #ff9440, #f56c0c); border-color: #ff9440; color: #150a02; }
+.wochen button:disabled { opacity: .35; }
+.tafel { padding: 3px; border-radius: 18px; background: linear-gradient(180deg, #3b4862, #182133 60px, #141c2c); box-shadow: 0 12px 28px rgba(0,0,0,.55); }
+.tafel.haupt { background: linear-gradient(180deg, #ff9a4d, #6b3a1c 55px, #1b2436); box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 28px rgba(255,122,26,.2); }
+.tafel .schirm { overflow: hidden; border-radius: 15px; background: radial-gradient(rgba(255,160,90,.075) 1px, transparent 1.5px) 0 0/5px 5px, #05070d; }
+.tafel .leiste { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 9px 12px; border-bottom: 1px solid #26314a; background: rgba(255,122,26,.08); font-size: .66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #ff9a4d; }
+.tafel .leiste small { color: #8e9ab3; white-space: nowrap; }
+.tafel .duell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; padding: 14px 8px 12px; text-align: center; }
 .mann span { display: block; }
-.mann .kz { font-size: 1.6rem; font-weight: 900; color: #fff; }
-.mann .nm { font-size: .72rem; color: #c3cbdd; }
+.mann .rolle { font-size: .6rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #6f7a93; }
+.mann .kz { font-size: 2rem; font-weight: 900; line-height: 1.2; color: #fff; }
+.mann .nm { font-size: .75rem; color: #c3cbdd; }
+.mann .bi { display: inline-block; margin-top: 6px; padding: 1px 9px; border-radius: 99px; border: 1px solid #33405c; font-size: .7rem; font-weight: 700; color: #ff9a4d; }
 .mann.aus .kz, .mann.aus .nm { color: #8e9ab3; }
-.stand { display: flex; align-items: center; gap: 4px; color: #6f7a93; }
-.led { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 8px 6px; border-radius: 8px; background: #010203; border: 1px solid #232d44; color: #ff8a33; }
-.led svg { display: block; width: 14px; height: 25px; filter: drop-shadow(0 0 3px rgba(255,122,26,.7)); }
+.tafel .unter, .tafel-hinweis { margin: 7px 0 0; text-align: center; font-size: .62rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8e9ab3; }
+.tafel .ort { margin: 0; padding: 8px 12px 10px; border-top: 1px solid #1d2638; text-align: center; font-size: .72rem; color: #8e9ab3; }
+.tafel .stand { display: flex; align-items: center; gap: 4px; color: #6f7a93; }
+.led { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 5px 6px; border-radius: 8px; background: #010203; border: 1px solid #232d44; color: #ff8a33; }
+.led svg { display: block; width: 13px; height: 23px; filter: drop-shadow(0 0 3px rgba(255,122,26,.7)); }
 .led svg.dp { width: 5px; }
+.led.gross { padding: 10px 6px; }
+.led.gross svg { width: 16px; height: 29px; }
+.led.gross svg.dp { width: 6px; }
 .led.verloren { color: #7a859e; }
 .led.verloren svg { filter: none; }
-.spiel-karte .spiel-info { margin-top: 8px; font-size: .7rem; color: #8e9ab3; }
-.spiel-karte .spiel-info span { display: block; }
-@media (max-width: 370px) { .mann .kz { font-size: 1.25rem; } .led svg { width: 11px; height: 20px; } }
+.spiel { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 8px; align-items: center; padding: 10px 9px 8px 12px; }
+.spiel + .spiel { border-top: 1px solid #1d2638; }
+.spiel > p { grid-column: 1 / -1; margin: 0; font-size: .66rem; color: #6f7a93; }
+.paar { display: grid; gap: 4px; }
+.zeile { display: grid; grid-template-columns: 48px minmax(0,1fr) 38px; align-items: center; gap: 6px; }
+.zeile b { font-size: 1.1rem; font-weight: 900; color: #fff; }
+.zeile span:not(.led) { font-size: .82rem; color: #c3cbdd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zeile i { font-style: normal; font-size: .68rem; font-weight: 700; color: #6f7a93; text-align: right; white-space: nowrap; }
+.spiel.fertig { grid-template-columns: minmax(0,1fr); }
+.fertig .zeile { grid-template-columns: 48px minmax(0,1fr) 38px 46px; }
+.fertig .zeile b, .fertig .zeile span:not(.led) { color: #8e9ab3; }
+.fertig .zeile.sieg b, .fertig .zeile.sieg span:not(.led) { color: #fff; }
+.fertig .zeile .led { color: #7a859e; }
+.fertig .zeile.sieg .led { color: #ff8a33; border-color: #7a431f; }
+.frei { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
+.frei span { padding: 4px 10px; border-radius: 8px; background: #010203; border: 1px solid #232d44; font-size: .75rem; font-weight: 800; }
+@media (max-width: 370px) { .mann .kz { font-size: 1.6rem; } .led.gross svg { width: 13px; height: 23px; } }
