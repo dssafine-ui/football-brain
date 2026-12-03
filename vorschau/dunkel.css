@@ -57,6 +57,9 @@ body { background: var(--bg); color: var(--text); }
 .tafel .schirm { overflow: hidden; border-radius: 15px; background: radial-gradient(rgba(255,160,90,.075) 1px, transparent 1.5px) 0 0/5px 5px, #05070d; }
 .tafel .leiste { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 9px 12px; border-bottom: 1px solid #26314a; background: rgba(255,122,26,.08); font-size: .66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #ff9a4d; }
 .tafel .leiste small { color: #8e9ab3; white-space: nowrap; }
+.tafel .leiste .punkt { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #ff8a33; box-shadow: 0 0 8px #ff8a33; animation: blinken 1.4s ease-in-out infinite; }
+@keyframes blinken { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .tafel .leiste .punkt { animation: none; } }
 .tafel .duell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; padding: 14px 8px 12px; text-align: center; }
 .mann span { display: block; }
 .mann .rolle { font-size: .6rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #6f7a93; }

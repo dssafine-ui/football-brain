@@ -842,7 +842,32 @@
   function wochentag(iso) {
     var d = String(iso).split("-").map(Number);
     var name = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"][new Date(Date.UTC(d[0], d[1] - 1, d[2])).getUTCDay()];
-    return name ? name + " " + datumZeigen(iso) : datumZeigen(iso);
+    return name ? name + " " + kurzDatum(iso) : kurzDatum(iso);
+  }
+
+  function kurzDatum(iso) {
+    return datumZeigen(iso).replace(/\d{4}$/, "");
+  }
+
+  function istNachts(de) {
+    return de.deutsch && parseInt(de.zeit, 10) < 6;
+  }
+
+  // Überschrift der großen Tafel: "Heute", "Heute Nacht" oder Wochentag mit Datum.
+  function wannText(de) {
+    function tag(plus) {
+      var d = new Date();
+      d.setDate(d.getDate() + plus);
+      return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+    if (istNachts(de) && (de.datum === tag(0) || (de.datum === tag(1) && new Date().getHours() >= 12))) { return "Heute Nacht"; }
+    return de.datum === tag(0) ? "Heute" : wochentag(de.datum);
+  }
+
+  function stadionMitOrt(s) {
+    var name = stadionVon(s);
+    var heim = teamListe().filter(function (x) { return x.kuerzel === s.heim; })[0];
+    return heim && heim.stadionOrt && name === heim.stadion ? name + " · " + heim.stadionOrt : name;
   }
 
   // Große Tafel für das nächste (sonst zuletzt gespielte) Spiel.
@@ -855,13 +880,13 @@
       ? el("span", { klasse: "stand" }, [leuchtZahl(s.gastPunkte, "gross" + (heimGewinnt ? " verloren" : "")), ":", leuchtZahl(s.heimPunkte, "gross" + (gastGewinnt ? " verloren" : ""))])
       : s.zeit ? leuchtZahl(de.zeit, "gross") : el("span", { klasse: "spiel-zeit", text: "Zeit offen" });
     return el("div", { klasse: "tafel vorne" }, [el("div", { klasse: "schirm" }, [
-      el("p", { klasse: "leiste" }, [el("span", { text: fertig ? "Endstand" : wochentag(de.datum) }), el("small", { text: fertig ? "Zuletzt gespielt" : "Nächstes Spiel" })]),
+      el("p", { klasse: "leiste" }, [el("span", {}, [fertig ? null : el("span", { klasse: "punkt" }), fertig ? "Endstand" : wannText(de)]), el("small", { text: fertig ? "Zuletzt gespielt" : "Nächstes Spiel" })]),
       el("div", { klasse: "duell" }, [
         mannschaft(s.gast, "gast", heimGewinnt),
-        el("div", {}, [mitte, el("p", { klasse: "unter", text: (fertig ? "" : "Anpfiff ") + datumZeigen(de.datum) + (fertig && s.zeit ? " · " + de.zeit : "") })]),
+        el("div", {}, [mitte, el("p", { klasse: "unter", text: (fertig ? "" : "Anpfiff ") + wochentag(de.datum).slice(0, 2) + " " + kurzDatum(de.datum) + (fertig && s.zeit ? " · " + de.zeit + " Uhr" : "") })]),
         mannschaft(s.heim, "heim", gastGewinnt)
       ]),
-      el("p", { klasse: "ort", text: stadionVon(s) })
+      el("p", { klasse: "ort", text: stadionMitOrt(s) })
     ])]);
   }
 
@@ -968,6 +993,7 @@
         g.spiele.push(eintrag);
       });
       gruppen.forEach(function (g) {
+        if (g.spiele.every(function (e) { return istNachts(e.de); })) { g.titel = "Nacht auf " + g.titel; }
         liste.appendChild(el("div", { klasse: "tafel" }, [el("div", { klasse: "schirm" }, [
           el("p", { klasse: "leiste" }, [el("span", { text: g.titel }), el("small", { text: g.spiele.length + (g.spiele.length === 1 ? " Spiel" : " Spiele") })])
         ].concat(g.spiele.map(spielZeile)))]));
