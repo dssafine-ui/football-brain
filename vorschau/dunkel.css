@@ -31,11 +31,12 @@ body { background: var(--bg); color: var(--text); }
 .heute-karte[data-zustand="erledigt"] .ring-fuell { stroke: #ffc04d; }
 #feld-ball { transition: transform .6s ease; }
 
-/* Startseite: vier kleine Karten in einer Reihe, mit Leuchtpunkt (wie im Vorschaubild) */
+/* Startseite: vier kleine Karten in einer Reihe, mit Symbolen (wie in vorschau-symbole.html) */
 .hub { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.hub-kachel { min-height: 0; align-items: center; justify-content: flex-start; gap: 8px; padding: 12px 2px; text-align: center; }
-.hub-kachel::before { position: static; width: 10px; height: 10px; flex: none; border-radius: 50%; background: #ff8a33; box-shadow: 0 0 12px #ff8a33; }
-.hub-kachel::after, .hub-kachel .hub-sym { display: none; }
+.hub-kachel { min-height: 0; align-items: center; justify-content: flex-start; gap: 7px; padding: 10px 2px; text-align: center; }
+.hub-kachel::before, .hub-kachel::after { display: none; }
+.hub-kachel .hub-sym { display: grid; place-items: center; width: 46px; height: 46px; flex: none; margin: 0 auto; border-radius: 14px; color: #ff9a4d; background: radial-gradient(circle at 50% 0%, rgba(255,138,51,.28), rgba(255,138,51,.07)); border: 1px solid rgba(255,138,51,.35); }
+.hub-kachel .hub-sym svg { width: 28px; height: 28px; }
 .hub-kachel .hub-titel { font-size: .7rem; letter-spacing: 0; }
 
 /* App-Bild oben im Kopf; das Vorschau-Schild bekommt eine eigene Zeile */
