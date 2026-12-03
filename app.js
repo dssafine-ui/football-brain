@@ -558,7 +558,7 @@
   }
 
   function zuruecksetzen() {
-    if (!window.confirm('Fortschritt wirklich löschen? Serie, Punkte, Ergebnisse, gesehene Fragen und freigeschaltete Stufen fangen wieder bei null an. Einen Code zum Sichern gibt es vorher unter „Fortschritt aufs andere Gerät mitnehmen“.')) return;
+    if (!window.confirm('Fortschritt wirklich löschen? Serie, Punkte, Ergebnisse, gesehene Fragen und freigeschaltete Stufen fangen wieder bei null an. Einen Code zum Sichern gibt es vorher unter „Spielstand sichern oder mitnehmen“.')) return;
     speicher = leererSpeicher();
     runde = null;
     ergebnisRunde = null;
@@ -835,10 +835,10 @@
     box.className = 'info';
     box.id = 'mitnehmen';
     const titel = document.createElement('summary');
-    titel.textContent = 'Fortschritt aufs andere Gerät mitnehmen';
+    titel.textContent = 'Spielstand sichern oder mitnehmen';
     const erklaerung = document.createElement('p');
     erklaerung.textContent =
-      'Dein Fortschritt liegt nur in diesem Browser. Kopiere hier den Code und füge ihn auf dem anderen Gerät im selben Feld ein, zum Beispiel beim Wechsel auf ein neues Handy.';
+      'Dein Spielstand liegt nur auf diesem Gerät. Vor einer Neuinstallation (zum Beispiel für das neue App-Symbol) oder einem neuen Handy: Code kopieren, in einer Notiz oder Nachricht an dich selbst speichern, danach unten einfügen und einlesen. Eine angefangene Runde ist nicht im Code.';
     const kopierKnopf = document.createElement('button');
     kopierKnopf.type = 'button';
     kopierKnopf.className = 'neben';
@@ -847,7 +847,7 @@
     kopierKnopf.addEventListener('click', codeKopieren);
     const beschriftung = document.createElement('label');
     beschriftung.htmlFor = 'code-feld';
-    beschriftung.textContent = 'Code von einem anderen Gerät einfügen:';
+    beschriftung.textContent = 'Gesicherten Code hier einfügen:';
     const feld = document.createElement('textarea');
     feld.id = 'code-feld';
     feld.rows = 3;
@@ -883,7 +883,7 @@
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code).then(() => {
-        info.textContent = 'Code kopiert. Füge ihn auf dem anderen Gerät im Feld unten ein und tippe auf „Code einlesen“.';
+        info.textContent = 'Code kopiert. Speichere ihn jetzt in einer Notiz oder Nachricht. Später unten einfügen und auf „Code einlesen“ tippen.';
       }, vonHand);
     } else {
       vonHand();
@@ -1868,7 +1868,7 @@
         // Zeichnen nicht erlaubt: dann bleibt es beim Standard des Geräts.
       }
     };
-    bild.src = 'icon.svg';
+    bild.src = 'icon-v2.svg';
   }
 
   // ---------- Start ----------
