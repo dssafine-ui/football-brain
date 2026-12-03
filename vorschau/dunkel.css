@@ -1,0 +1,53 @@
+/* Football Brain: dunkles Design mit Orange und Spielplan als Anzeigetafel (Stand 03.12.2026). Wird als LETZTE Stilvorlage geladen. */
+:root {
+  color-scheme: dark;
+  --bg: #080c15; --karte: #101829; --flaeche: #1a2438; --rand: #212c42;
+  --text: #e9edf6; --titel: #ffffff; --leise: #8e9ab3;
+  --navy: #0c1220; --navy-2: #141d31;
+  --blau: #ff8a33; --blau-kante: #ff8a33; --blau-text: #ffb273; --blau-flaeche: #1d1a22; --kopf-oben: #141d31;
+}
+body { background: var(--bg); color: var(--text); }
+.thema, .eintrag, .artikel, .treffer-eintrag, .kennzahlen, .heute-karte, .info { background: linear-gradient(180deg, #121a2b, #0f1624); }
+.haupt { color: #150a02; background: linear-gradient(180deg, #ff9440, #f56c0c); }
+.neben, .pille { color: #fff; }
+.gewinn { color: #150a02; }
+.zahl-rot { color: #ff8a33; }
+.stufe.aktiv { background: linear-gradient(180deg, #121a2b, #0f1624); border-color: #ff8a33; box-shadow: 0 0 0 1px #ff8a33, 0 8px 22px rgba(255,122,26,.2); }
+.stufe.aktiv::before, .stufe.aktiv[data-stufe]::before { background-color: #ff9a4d; }
+.hub-spielplan { background: var(--karte); border-color: var(--rand); }
+
+/* Wissensstufen: Schulgebäude, Doktorhut, Pokal (gesperrt bleibt das Symbol aus design-neu.css) */
+.stufe[data-stufe="1"]:not(.zu) { --sym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M7 14l9-7 9 7v13H7ZM3 27h26M16 7V3h6v3h-6M13 27v-7h6v7'/%3E%3Ccircle cx='16' cy='15' r='2'/%3E%3C/svg%3E"); }
+.stufe[data-stufe="2"]:not(.zu) { --sym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 12l14-6 14 6-14 6ZM8 15v7c4 4 12 4 16 0v-7M30 12v9'/%3E%3C/svg%3E"); }
+.stufe[data-stufe="3"]:not(.zu) { --sym: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M10 5h12v7a6 6 0 0 1-12 0ZM10 8H5c0 5 2 7 6 7M22 8h5c0 5-2 7-6 7M16 18v5M11 27h10M13 23h6v4h-6Z'/%3E%3C/svg%3E"); }
+
+/* Footballfeld statt Tagesring */
+.heute-karte { grid-template-columns: minmax(0, 1fr); }
+.heute-karte .ring { width: 100%; height: auto; }
+.heute-karte .ring svg { width: 100%; height: auto; border-radius: 12px; }
+.heute-karte .ring-mitte { position: static; flex-direction: row; justify-content: flex-end; gap: .4rem; margin-top: .4rem; }
+.heute-karte .ring-zahl { font-size: 1rem; }
+.heute-karte .ring-fuell { fill: none; stroke: #ff8a33; stroke-width: 4; transform: none; }
+.heute-karte[data-zustand="erledigt"] .ring-fuell { stroke: #ffc04d; }
+#feld-ball { transition: transform .6s ease; }
+
+/* Spielplan als Anzeigetafel */
+.spielplan-liste { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.spiel-karte.spiel-karte { padding: 3px; border: 0; border-radius: 16px; background: linear-gradient(180deg, #3b4862, #182133 60px, #141c2c); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.spiel-karte.naechstes { background: linear-gradient(180deg, #ff9a4d, #6b3a1c 55px, #1b2436); }
+.schirm { padding: 10px; border-radius: 13px; background: radial-gradient(rgba(255,160,90,.075) 1px, transparent 1.5px) 0 0/5px 5px, #05070d; text-align: center; }
+.spiel-karte .spiel-marke { display: block; margin: 0 0 8px; background: none; color: #ff9a4d; font-size: .65rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; position: static; }
+.duell { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px; }
+.mann span { display: block; }
+.mann .kz { font-size: 1.6rem; font-weight: 900; color: #fff; }
+.mann .nm { font-size: .72rem; color: #c3cbdd; }
+.mann.aus .kz, .mann.aus .nm { color: #8e9ab3; }
+.stand { display: flex; align-items: center; gap: 4px; color: #6f7a93; }
+.led { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 8px 6px; border-radius: 8px; background: #010203; border: 1px solid #232d44; color: #ff8a33; }
+.led svg { display: block; width: 14px; height: 25px; filter: drop-shadow(0 0 3px rgba(255,122,26,.7)); }
+.led svg.dp { width: 5px; }
+.led.verloren { color: #7a859e; }
+.led.verloren svg { filter: none; }
+.spiel-karte .spiel-info { margin-top: 8px; font-size: .7rem; color: #8e9ab3; }
+.spiel-karte .spiel-info span { display: block; }
+@media (max-width: 370px) { .mann .kz { font-size: 1.25rem; } .led svg { width: 11px; height: 20px; } }

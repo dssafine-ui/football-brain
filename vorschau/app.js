@@ -17,7 +17,7 @@
   const IN_VORSCHAU = /\/vorschau(\/|$)/.test(window.location.pathname);
   const SPEICHER_KEY = 'football-tagesquiz-fortschritt-v1' + (IN_VORSCHAU ? '-vorschau' : '');
   // Stand der App-Dateien (steht unten auf der Startseite, damit sich nach einem Upload nachprüfen lässt, ob die neue Fassung läuft).
-  const APP_STAND = '2026-11-15';
+  const APP_STAND = '2026-12-03';
   // Der Code zum Mitnehmen des Fortschritts beginnt immer so. Daran erkennt die App, ob ein eingefügter Text überhaupt ein Code ist.
   const CODE_KOPF = 'FB1:';
   const FRAGEN_PRO_RUNDE = 5;
@@ -676,6 +676,9 @@
     const fuellung = $('ring-fuell');
     fuellung.style.strokeDasharray = String(RING_UMFANG);
     fuellung.style.strokeDashoffset = String(RING_UMFANG * (1 - anteil));
+    // Der Ball auf dem Footballfeld rückt von der Goal Line (30) zur anderen (270) vor.
+    const ball = $('feld-ball');
+    if (ball) ball.style.transform = 'translate(' + (30 + 240 * anteil) + 'px, 70px)';
     $('heute-zeile').textContent = zeile;
   }
 

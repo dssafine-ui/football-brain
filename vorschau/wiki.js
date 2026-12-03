@@ -780,6 +780,46 @@
     }
   }
 
+  // Leuchtziffern der Anzeigetafel: sieben Segmente je Ziffer.
+  var SEGMENTE = {
+    a: "M3 2L5 0H15L17 2L15 4H5Z", b: "M18 3L20 5V15L18 17L16 15V5Z", c: "M18 19L20 21V31L18 33L16 31V21Z",
+    d: "M3 34L5 32H15L17 34L15 36H5Z", e: "M2 19L4 21V31L2 33L0 31V21Z", f: "M2 3L4 5V15L2 17L0 15V5Z", g: "M3 18L5 16H15L17 18L15 20H5Z"
+  };
+  var ZIFFERN = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];
+
+  function svgKnoten(tag, werte) {
+    var k = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.keys(werte).forEach(function (n) { k.setAttribute(n, werte[n]); });
+    return k;
+  }
+
+  function leuchtZahl(text, klasse) {
+    var feld = el("span", { klasse: "led " + (klasse || ""), role: "img", "aria-label": String(text) });
+    String(text).split("").forEach(function (zeichen) {
+      var doppel = zeichen === ":";
+      var bild = svgKnoten("svg", { viewBox: doppel ? "0 0 8 36" : "0 0 20 36", "aria-hidden": "true" });
+      if (doppel) {
+        bild.setAttribute("class", "dp");
+        [11, 25].forEach(function (y) { bild.appendChild(svgKnoten("circle", { cx: 4, cy: y, r: 3.2, fill: "currentColor" })); });
+      } else {
+        Object.keys(SEGMENTE).forEach(function (s) {
+          var an = (ZIFFERN[Number(zeichen)] || "").indexOf(s) !== -1;
+          bild.appendChild(svgKnoten("path", { d: SEGMENTE[s], fill: "currentColor", "fill-opacity": an ? "1" : ".09" }));
+        });
+      }
+      feld.appendChild(bild);
+    });
+    return feld;
+  }
+
+  function mannschaft(kuerzel, seite, verloren) {
+    var t = teamListe().filter(function (x) { return x.kuerzel === kuerzel; })[0];
+    return el("span", { klasse: "mann " + seite + (verloren ? " aus" : "") }, [
+      el("span", { klasse: "kz", text: kuerzel }),
+      el("span", { klasse: "nm", text: (t && t.kurzname) || teamName(kuerzel) })
+    ]);
+  }
+
   function spielplanZeigen() {
     var inhalt = leeren(document.getElementById("thema-inhalt"));
     titelSetzen("Spielplan");
@@ -852,22 +892,24 @@
         var heimGewinnt = fertig && s.heimPunkte > s.gastPunkte;
         var klasse = "spiel-karte" + (fertig ? " fertig" : " offen") + (istNaechstes ? " naechstes" : "");
         var mitte = fertig
-          ? el("span", { klasse: "spiel-stand" }, [
-              el("span", { klasse: gastGewinnt ? "sieg" : "", text: String(s.gastPunkte) }),
-              " : ",
-              el("span", { klasse: heimGewinnt ? "sieg" : "", text: String(s.heimPunkte) })
+          ? el("span", { klasse: "stand" }, [
+              leuchtZahl(s.gastPunkte, heimGewinnt ? "verloren" : ""),
+              ":",
+              leuchtZahl(s.heimPunkte, gastGewinnt ? "verloren" : "")
             ])
-          : el("span", { klasse: "spiel-zeit", text: s.zeit ? de.zeit + (de.deutsch ? " Uhr" : " Uhr ET") : "Zeit offen" });
+          : s.zeit ? leuchtZahl(de.zeit) : el("span", { klasse: "spiel-zeit", text: "Zeit offen" });
         liste.appendChild(el("div", { klasse: klasse }, [
-          istNaechstes ? el("span", { klasse: "spiel-marke", text: "Nächstes Spiel" }) : null,
-          el("div", { klasse: "spiel-teams" }, [
-            el("span", { klasse: "spiel-team gast" + (gastGewinnt ? " sieg" : ""), text: teamName(s.gast) }),
-            mitte,
-            el("span", { klasse: "spiel-team heim" + (heimGewinnt ? " sieg" : ""), text: teamName(s.heim) })
-          ]),
-          el("div", { klasse: "spiel-info" }, [
-            fertig && s.zeit ? el("span", { klasse: "spiel-uhr", text: "Anpfiff " + de.zeit + (de.deutsch ? " Uhr" : " Uhr ET") }) : null,
-            stadion ? el("span", { klasse: "spiel-stadion", text: "Stadion: " + stadion + (ort ? ", " + ort : "") }) : null
+          el("div", { klasse: "schirm" }, [
+            istNaechstes ? el("span", { klasse: "spiel-marke", text: "Nächstes Spiel" }) : null,
+            el("div", { klasse: "duell" }, [
+              mannschaft(s.gast, "gast", heimGewinnt),
+              mitte,
+              mannschaft(s.heim, "heim", gastGewinnt)
+            ]),
+            el("div", { klasse: "spiel-info" }, [
+              s.zeit ? el("span", { klasse: "spiel-uhr", text: (fertig ? "Endstand · Anpfiff " : "Anpfiff ") + de.zeit + (de.deutsch ? " Uhr" : " Uhr ET") }) : null,
+              stadion ? el("span", { klasse: "spiel-stadion", text: stadion + (ort ? ", " + ort : "") }) : null
+            ])
           ])
         ]));
       });
