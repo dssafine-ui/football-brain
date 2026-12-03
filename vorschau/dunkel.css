@@ -50,7 +50,10 @@ body { background: var(--bg); color: var(--text); }
 .wochen button.an { background: linear-gradient(180deg, #ff9440, #f56c0c); border-color: #ff9440; color: #150a02; }
 .wochen button:disabled { opacity: .35; }
 .tafel { padding: 3px; border-radius: 18px; background: linear-gradient(180deg, #3b4862, #182133 60px, #141c2c); box-shadow: 0 12px 28px rgba(0,0,0,.55); }
-.tafel.haupt { background: linear-gradient(180deg, #ff9a4d, #6b3a1c 55px, #1b2436); box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 28px rgba(255,122,26,.2); }
+/* Wie in der Vorschau: nur Wochenknöpfe und Teamwahl über der Tafel */
+.wochen ~ .filter-spieler select[aria-label="Woche wählen"], .wochen ~ .thema-info { display: none; }
+.wochen ~ .filter-spieler { grid-template-columns: minmax(0, 1fr); }
+.tafel.vorne { background: linear-gradient(180deg, #ff9a4d, #6b3a1c 55px, #1b2436); box-shadow: 0 14px 34px rgba(0,0,0,.55), 0 0 28px rgba(255,122,26,.2); }
 .tafel .schirm { overflow: hidden; border-radius: 15px; background: radial-gradient(rgba(255,160,90,.075) 1px, transparent 1.5px) 0 0/5px 5px, #05070d; }
 .tafel .leiste { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 9px 12px; border-bottom: 1px solid #26314a; background: rgba(255,122,26,.08); font-size: .66rem; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; color: #ff9a4d; }
 .tafel .leiste small { color: #8e9ab3; white-space: nowrap; }

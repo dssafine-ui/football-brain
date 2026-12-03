@@ -854,7 +854,7 @@
     var mitte = fertig
       ? el("span", { klasse: "stand" }, [leuchtZahl(s.gastPunkte, "gross" + (heimGewinnt ? " verloren" : "")), ":", leuchtZahl(s.heimPunkte, "gross" + (gastGewinnt ? " verloren" : ""))])
       : s.zeit ? leuchtZahl(de.zeit, "gross") : el("span", { klasse: "spiel-zeit", text: "Zeit offen" });
-    return el("div", { klasse: "tafel haupt" }, [el("div", { klasse: "schirm" }, [
+    return el("div", { klasse: "tafel vorne" }, [el("div", { klasse: "schirm" }, [
       el("p", { klasse: "leiste" }, [el("span", { text: fertig ? "Endstand" : wochentag(de.datum) }), el("small", { text: fertig ? "Zuletzt gespielt" : "Nächstes Spiel" })]),
       el("div", { klasse: "duell" }, [
         mannschaft(s.gast, "gast", heimGewinnt),
