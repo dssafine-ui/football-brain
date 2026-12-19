@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b62e0">
+<meta name="robots" content="noindex">
+<title>Football Brain: Playoff-Bild</title>
+<link rel="stylesheet" href="wiki.css">
+<link rel="stylesheet" href="modern.css">
+<link rel="stylesheet" href="dunkel.css">
+<link rel="stylesheet" href="playoffs.css">
+</head>
+<body data-ansicht="thema">
+
+<header class="kopf">
+  <div class="kopf-inhalt">
+    <img class="app-bild" src="icon-v2.svg" alt="">
+    <div class="kopf-text">
+      <h1>Football Brain <span>Playoffs</span></h1>
+      <p class="datum" id="kopf-datum">Das Playoff-Bild der NFL</p>
+    </div>
+  </div>
+</header>
+
+<main>
+  <p id="laden" class="mitte">Playoff-Bild wird berechnet …</p>
+  <p id="fehler" class="hinweis" hidden></p>
+  <noscript><p class="hinweis">Für das Playoff-Bild wird JavaScript gebraucht.</p></noscript>
+
+  <section id="po-wurzel" hidden>
+    <p id="po-stand" class="po-stand"></p>
+    <p id="po-warnung" class="hinweis" hidden></p>
+
+    <div id="po-tabs" class="po-tabs" role="group" aria-label="Conference wählen"></div>
+    <div id="po-inhalt" aria-live="polite"></div>
+
+    <details class="po-info">
+      <summary>So wird gezählt</summary>
+      <ul>
+        <li>Je Conference (AFC und NFC) kommen 7 Teams in die Playoffs: die 4 Divisionssieger und 3 Wildcards.</li>
+        <li>Die Divisionssieger stehen auf den Plätzen 1 bis 4, nach Bilanz geordnet. Platz 1 hat in der ersten Runde frei.</li>
+        <li>Die Wildcards sind die 3 besten übrigen Teams der Conference (Plätze 5 bis 7). Ein Wildcard-Team kann also eine bessere Bilanz haben als ein Divisionssieger.</li>
+        <li>Bilanz heißt Siege-Niederlagen, bei einem Unentschieden Siege-Niederlagen-Unentschieden.</li>
+        <li>Bei gleicher Bilanz entscheiden die Gleichstandsregeln der NFL der Reihe nach, zum Beispiel der direkte Vergleich, die Bilanz in der Division oder in der Conference, die Bilanz gegen gemeinsame Gegner, die Stärke der besiegten Gegner und des Spielplans, das Punkte-Ranking und die Punktedifferenz. Bei jedem Team steht, was den Ausschlag gab.</li>
+        <li>Würden nur Nettotouchdowns oder ein Münzwurf helfen, steht das dabei. Die Reihenfolge ist dann nur vorläufig.</li>
+        <li>„Knapp“ heißt: höchstens 1 Spiel Abstand zum Playoff-Strich.</li>
+        <li>Die Seite zeigt die Lage von heute. Ob ein Team schon sicher dabei ist oder keine Chance mehr hat, rechnet sie nicht aus.</li>
+      </ul>
+    </details>
+
+    <a class="quiz-knopf" href="wiki.html">← Zurück zum Lexikon</a>
+    <p class="fuss">Daten: nflverse (CC BY 4.0). Die Reihenfolge wird im Browser aus den Spielergebnissen berechnet.</p>
+  </section>
+</main>
+
+<script src="playoffs.js"></script>
+</body>
+</html>

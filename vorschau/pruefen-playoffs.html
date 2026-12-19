@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Football Brain: Selbsttest Playoff-Bild</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body { max-width: 46rem; margin: 0 auto; padding: 1rem; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0e1a33; background: #eef4ff; }
+    @media (prefers-color-scheme: dark) { body { color: #eaf1ff; background: #091531; } }
+    h1 { margin: 0 0 0.6rem; font-size: 1.5rem; }
+    .hinweis { padding: 0.8rem 1rem; color: #0e2a5c; background: #dbeafe; border: 2px solid #8fb0e8; border-radius: 12px; }
+    @media (prefers-color-scheme: dark) { .hinweis { color: #dbeafe; background: #14284f; } }
+    button { padding: 0.6rem 1.1rem; font: inherit; font-weight: 700; color: #ffffff; background: #1b62e0; border: 0; border-radius: 12px; cursor: pointer; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    button.leise { color: inherit; background: transparent; border: 2px solid currentColor; }
+    #fazit { padding: 0.8rem 1rem; font-weight: 800; border-radius: 12px; }
+    #fazit.gut { color: #14532d; background: #dcfce7; }
+    #fazit.schlecht { color: #7f1d1d; background: #fee2e2; }
+    #status { min-height: 1.5rem; font-weight: 700; }
+    ol { margin: 1rem 0 0; padding: 0; list-style: none; }
+    li { margin-top: 0.2rem; padding: 0.25rem 0.6rem; overflow-wrap: anywhere; border-radius: 8px; }
+    li.kopf { margin-top: 0.9rem; padding-left: 0; font-weight: 800; }
+    li.ok { color: #14532d; background: #dcfce7; }
+    li.rot { color: #7f1d1d; background: #fee2e2; }
+    li.aus { color: #3f3f46; background: #e4e4e7; }
+    li small { display: block; opacity: 0.85; }
+    textarea { width: 100%; min-height: 8rem; margin-top: 0.6rem; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+    iframe { display: block; width: 100%; max-width: 24rem; height: 40rem; margin-top: 1.2rem; background: #ffffff; border: 2px solid #8fb0e8; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <h1>Football Brain: Selbsttest Playoff-Bild</h1>
+
+  <p class="hinweis">Der Test prüft die Seite „Playoff-Bild“ (playoffs.html): ob alle Dateien da sind, ob die Zahlen stimmig sind,
+    ob die Gleichstandsregeln auf kleinen Beispielen richtig entscheiden und ob die Seite sich bedienen lässt.
+    Er verändert nichts: kein Speicher, keine Daten. Er dauert wenige Sekunden. Unten läuft die Seite im Rahmen mit.</p>
+
+  <p>
+    <button id="start" type="button">Test starten</button>
+    <button id="bericht-kopieren" type="button" class="leise" hidden>Bericht kopieren</button>
+  </p>
+  <p id="status" aria-live="polite"></p>
+  <p id="fazit" hidden></p>
+  <textarea id="bericht-text" readonly hidden aria-label="Bericht"></textarea>
+  <ol id="ergebnisse"></ol>
+  <iframe id="seite" title="Playoff-Bild im Test"></iframe>
+
+  <script src="playoffs.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const P = window.PlayoffRechner;
+    const rahmen = document.getElementById('seite');
+    const startKnopf = document.getElementById('start');
+    const berichtKnopf = document.getElementById('bericht-kopieren');
+    const berichtFeld = document.getElementById('bericht-text');
+    const statusZeile = document.getElementById('status');
+    const fazitZeile = document.getElementById('fazit');
+    const liste = document.getElementById('ergebnisse');
+
+    let gruen = 0;
+    let rot = 0;
+    let bericht = [];
+
+    // ---------- Hilfen ----------
+
+    function warte(ms) {
+      return new Promise((fertig) => setTimeout(fertig, ms));
+    }
+
+    async function bis(bedingung, was, maxMs) {
+      const ende = Date.now() + (maxMs || 8000);
+      for (;;) {
+        let ok = false;
+        try {
+          ok = !!bedingung();
+        } catch (fehler) {
+          ok = false;
+        }
+        if (ok) return;
+        if (Date.now() > ende) throw new Error('Zeit abgelaufen beim Warten auf: ' + was);
+        await warte(40);
+      }
+    }
+
+    async function holenText(name) {
+      try {
+        const antwort = await fetch(name, { cache: 'no-cache' });
+        return antwort.ok ? await antwort.text() : null;
+      } catch (fehler) {
+        return null;
+      }
+    }
+
+    async function holenJson(name) {
+      const text = await holenText(name);
+      if (text === null) return null;
+      try {
+        return JSON.parse(text);
+      } catch (fehler) {
+        return null;
+      }
+    }
+
+    // ---------- Bericht ----------
+
+    function abschnitt(titel) {
+      statusZeile.textContent = 'Läuft: ' + titel;
+      const punkt = document.createElement('li');
+      punkt.className = 'kopf';
+      punkt.textContent = titel;
+      liste.appendChild(punkt);
+      bericht.push('');
+      bericht.push(titel);
+    }
+
+    function pruefe(ok, name, gefunden) {
+      const punkt = document.createElement('li');
+      punkt.className = ok ? 'ok' : 'rot';
+      punkt.textContent = (ok ? '✓ ' : '✗ ') + name;
+      const mitDetail = !ok && gefunden !== undefined;
+      if (mitDetail) {
+        const klein = document.createElement('small');
+        klein.textContent = 'Gefunden: ' + gefunden;
+        punkt.appendChild(klein);
+      }
+      liste.appendChild(punkt);
+      if (ok) gruen += 1;
+      else rot += 1;
+      bericht.push((ok ? 'OK      ' : 'FEHLER  ') + name + (mitDetail ? ' | gefunden: ' + gefunden : ''));
+      return ok;
+    }
+
+    // Eine Prüfung, die nicht gelaufen ist, weil die Voraussetzung fehlt. Zählt weder als grün noch als rot.
+    function uebersprungen(name, grund) {
+      const punkt = document.createElement('li');
+      punkt.className = 'aus';
+      punkt.textContent = '– ' + name + ' (übersprungen: ' + grund + ')';
+      liste.appendChild(punkt);
+      bericht.push('ÜBERSPRUNGEN  ' + name + ' | ' + grund);
+    }
+
+    async function gruppe(titel, funktion) {
+      abschnitt(titel);
+      try {
+        await funktion();
+      } catch (fehler) {
+        pruefe(false, 'Abgebrochen', fehler && fehler.message ? fehler.message : String(fehler));
+      }
+    }
+
+    // ---------- Kleine Beispiel-Ligen ----------
+
+    const sp = (gast, heim, gp, hp) => ({ woche: 1, datum: '2026-09-13', gast: gast, heim: heim, gastPunkte: gp, heimPunkte: hp });
+    const mal = (n, spiel) => Array.from({ length: n }, () => Object.assign({}, spiel));
+    const kuerzelReihe = (teams) => teams.map((t) => t.kuerzel).join(',');
+    const bilanz = (t) => t.s + '-' + t.n + (t.u > 0 ? '-' + t.u : '');
+
+    function ordnen(spiele, kuerzel, modus, teamListe) {
+      const s = P.statistikAufbauen(spiele, teamListe);
+      const pool = kuerzel.map((k) => s.nachKuerzel[k]);
+      return { geordnet: P.ordnePool(pool, modus), s: s };
+    }
+
+    // ---------- Die Prüfungen ----------
+
+    async function testLaufen() {
+      if (!P) throw new Error('playoffs.js ist nicht geladen (window.PlayoffRechner fehlt).');
+      let teamDatei = null;
+      let plan = null;
+      let teamListe = [];
+
+      await gruppe('1. Dateien', async () => {
+        const seite = await holenText('playoffs.html');
+        pruefe(seite !== null, 'playoffs.html lässt sich laden', 'nicht ladbar');
+        if (seite !== null) {
+          const reihenfolge = ['wiki.css', 'modern.css', 'dunkel.css', 'playoffs.css'].map((n) => seite.indexOf('href="' + n + '"'));
+          pruefe(reihenfolge.every((p, i) => p !== -1 && (i === 0 || p > reihenfolge[i - 1])), 'Die Stilvorlagen werden in der richtigen Reihenfolge geladen: wiki.css, modern.css, dunkel.css, playoffs.css', reihenfolge.join(', '));
+          pruefe(seite.indexOf('src="playoffs.js"') !== -1 && seite.indexOf('id="po-wurzel"') !== -1, 'Die Seite lädt playoffs.js und hat den Bereich „po-wurzel“');
+          pruefe(seite.indexOf('Daten: nflverse (CC BY 4.0)') !== -1, 'Die Seite nennt die Quelle „Daten: nflverse (CC BY 4.0)“');
+          pruefe(seite.indexOf('href="wiki.html"') !== -1, 'Die Seite führt zurück zum Lexikon');
+        }
+        const css = await holenText('playoffs.css');
+        pruefe(css !== null && css.indexOf('.po-zeile') !== -1 && css.indexOf('.po-strich') !== -1, 'playoffs.css lässt sich laden und enthält die Klassen der Seite', css === null ? 'nicht ladbar' : 'Klassen fehlen');
+        const vorlagen = await Promise.all(['wiki.css', 'modern.css', 'dunkel.css', 'icon-v2.svg'].map((n) => holenText(n)));
+        pruefe(vorlagen.every((v) => v !== null), 'Die Dateien, die das Playoff-Bild vom Lexikon übernimmt, sind da (wiki.css, modern.css, dunkel.css, icon-v2.svg)', vorlagen.map((v) => (v === null ? 'fehlt' : 'da')).join(', '));
+        const wiki = await holenText('wiki.html');
+        pruefe(wiki !== null && wiki.indexOf('href="playoffs.html"') !== -1, 'Im Lexikon (wiki.html) führt eine Karte zum Playoff-Bild', wiki === null ? 'wiki.html nicht ladbar' : 'Link fehlt');
+        pruefe(wiki !== null && wiki.indexOf('Daten: nflverse (CC BY 4.0)') !== -1, 'wiki.html nennt weiter die Quelle „Daten: nflverse (CC BY 4.0)“ (das prüft auch der Selbsttest der App)');
+        const sw = await holenText('sw.js');
+        pruefe(sw !== null && ['playoffs.html', 'playoffs.css', 'playoffs.js'].every((n) => sw.indexOf("'" + n + "'") !== -1), 'Der Service Worker (sw.js) hält die drei Dateien des Playoff-Bilds auch ohne Netz bereit', sw === null ? 'sw.js nicht ladbar' : 'Eintrag fehlt');
+        pruefe(typeof P.berechnen === 'function' && typeof P.ordnePool === 'function', 'playoffs.js stellt den Rechner bereit (window.PlayoffRechner)');
+      });
+
+      await gruppe('2. Daten (Teams und Spielplan)', async () => {
+        teamDatei = await holenJson('wiki-teams.json');
+        plan = await holenJson('wiki-spielplan.json');
+        teamListe = teamDatei && Array.isArray(teamDatei.teams) ? teamDatei.teams : [];
+        pruefe(teamListe.length === 32, 'wiki-teams.json hat 32 Teams', String(teamListe.length));
+        const gruppen = {};
+        teamListe.forEach((t) => {
+          const schluessel = t.conference + ' ' + t.division;
+          gruppen[schluessel] = (gruppen[schluessel] || 0) + 1;
+        });
+        const schluessel = Object.keys(gruppen);
+        pruefe(schluessel.length === 8 && schluessel.every((k) => gruppen[k] === 4), 'Es gibt 8 Divisionen mit je 4 Teams (je Conference vier)', JSON.stringify(gruppen));
+        const confZahl = { AFC: 0, NFC: 0 };
+        teamListe.forEach((t) => { if (confZahl[t.conference] !== undefined) confZahl[t.conference] += 1; });
+        pruefe(confZahl.AFC === 16 && confZahl.NFC === 16, 'AFC und NFC haben je 16 Teams', JSON.stringify(confZahl));
+        pruefe(!!plan && Array.isArray(plan.spiele) && /^\d{4}-\d{2}-\d{2}$/.test(plan.stand || ''), 'wiki-spielplan.json hat Spiele und ein Stand-Datum', plan ? String(plan.stand) : 'nicht ladbar');
+        if (!plan || !Array.isArray(plan.spiele)) throw new Error('Ohne Spielplan kann der Test nicht weiter.');
+        pruefe(plan.spiele.length === 272, 'Der Spielplan hat 272 Spiele (32 Teams mal 17 Spiele, durch 2)', String(plan.spiele.length));
+        const codes = {};
+        teamListe.forEach((t) => { codes[t.kuerzel] = 0; });
+        const unbekannt = [];
+        let halbfertig = 0;
+        plan.spiele.forEach((s) => {
+          if (codes[s.gast] === undefined) unbekannt.push(s.gast);
+          else codes[s.gast] += 1;
+          if (codes[s.heim] === undefined) unbekannt.push(s.heim);
+          else codes[s.heim] += 1;
+          const a = typeof s.gastPunkte === 'number';
+          const b = typeof s.heimPunkte === 'number';
+          if (a !== b) halbfertig += 1;
+        });
+        pruefe(unbekannt.length === 0, 'Jedes Team im Spielplan steht in der Teamliste', unbekannt.join(', '));
+        const falsch = Object.keys(codes).filter((k) => codes[k] !== 17);
+        pruefe(falsch.length === 0, 'Jedes Team hat im Spielplan genau 17 Spiele', falsch.map((k) => k + ': ' + codes[k]).join(', '));
+        pruefe(halbfertig === 0, 'Bei keinem Spiel steht nur ein Ergebnis (entweder beide Punktzahlen oder keine)', String(halbfertig));
+      });
+
+      let ergebnis = null;
+      await gruppe('3. Rechner: Summen und Gegenprobe', async () => {
+        ergebnis = P.berechnen(plan.spiele, teamListe);
+        const alle = ergebnis.teams;
+        const summe = (feld) => alle.reduce((a, t) => a + t[feld], 0);
+        pruefe(ergebnis.stand.unbekannt === 0, 'Kein Spiel bleibt ohne Zuordnung', String(ergebnis.stand.unbekannt));
+        pruefe(summe('s') === summe('n'), 'Alle Siege zusammen sind so viele wie alle Niederlagen', summe('s') + ' / ' + summe('n'));
+        pruefe(summe('pf') === summe('pa'), 'Alle erzielten Punkte zusammen sind so viele wie alle kassierten', summe('pf') + ' / ' + summe('pa'));
+        pruefe(summe('s') + summe('n') + summe('u') === 2 * ergebnis.stand.gespielt, 'Die Spiele aller Teams zusammen sind doppelt so viele wie die gespielten Spiele (' + ergebnis.stand.gespielt + ')', String(summe('s') + summe('n') + summe('u')));
+        const abweichend = alle.filter((t) => t.s + t.n + t.u !== t.spiele.length).map((t) => t.kuerzel);
+        pruefe(abweichend.length === 0, 'Bei jedem Team passen Siege, Niederlagen und Unentschieden zur Zahl der gespielten Spiele', abweichend.join(', '));
+
+        // Gegenprobe mit der Tabelle des Lexikons: Sie wird von einem anderen Skript (wiki_daten.py) aus denselben nflverse-Daten gebaut.
+        const tabelle = await holenJson('wiki-tabelle.json');
+        if (!tabelle || !Array.isArray(tabelle.divisionen)) {
+          uebersprungen('Bilanzen und Punkte stimmen mit wiki-tabelle.json überein', 'wiki-tabelle.json nicht ladbar');
+        } else if (tabelle.stand !== plan.stand) {
+          uebersprungen('Bilanzen und Punkte stimmen mit wiki-tabelle.json überein', 'andere Stände: Spielplan ' + plan.stand + ', Tabelle ' + tabelle.stand);
+        } else {
+          const nach = {};
+          alle.forEach((t) => { nach[t.kuerzel] = t; });
+          const fehler = [];
+          let gezaehlt = 0;
+          tabelle.divisionen.forEach((d) => d.teams.forEach((r) => {
+            const t = nach[r.team];
+            gezaehlt += 1;
+            if (!t || t.s !== r.siege || t.n !== r.niederlagen || t.u !== r.unentschieden || t.pf !== r.punkte || t.pa !== r.gegen) {
+              fehler.push(r.team + ' (Tabelle ' + r.siege + '-' + r.niederlagen + '-' + r.unentschieden + ' ' + r.punkte + ':' + r.gegen + ', gerechnet ' + (t ? t.s + '-' + t.n + '-' + t.u + ' ' + t.pf + ':' + t.pa : 'fehlt') + ')');
+            }
+          }));
+          pruefe(gezaehlt === 32 && fehler.length === 0, 'Bilanz, erzielte und kassierte Punkte aller 32 Teams stimmen mit wiki-tabelle.json überein', fehler.join('; '));
+        }
+      });
+
+      await gruppe('4. Aufbau der Setzliste (gilt für jeden Datenstand)', async () => {
+        ergebnis.conferences.forEach((c) => {
+          const nameC = c.name;
+          const s = c.setzliste;
+          const kuerzel = s.map((t) => t.kuerzel);
+          pruefe(s.length === 7 && new Set(kuerzel).size === 7, nameC + ': sieben verschiedene Teams in der Setzliste', kuerzel.join(','));
+          const sieger = s.slice(0, 4);
+          const divisionenDerSieger = new Set(sieger.map((t) => t.division));
+          pruefe(sieger.every((t) => t.art === 'division') && divisionenDerSieger.size === 4, nameC + ': Platz 1 bis 4 sind die vier Divisionssieger, aus vier verschiedenen Divisionen', sieger.map((t) => t.kuerzel + ' ' + t.division).join(', '));
+          const besteJeDivision = c.divisionen.every((d) => {
+            const erster = d.teams[0];
+            return s.indexOf(erster) !== -1 && s.indexOf(erster) < 4 && d.teams.every((t) => t.quote <= erster.quote + 1e-9);
+          });
+          pruefe(besteJeDivision, nameC + ': Jeder Divisionssieger hat die beste Siegquote seiner Division', '');
+          pruefe(s.slice(4).every((t) => t.art === 'wildcard' && sieger.indexOf(t) === -1), nameC + ': Platz 5 bis 7 sind Wildcards und keine Divisionssieger');
+          const fallend = (teams) => teams.every((t, i) => i === 0 || t.quote <= teams[i - 1].quote + 1e-9);
+          pruefe(fallend(sieger) && fallend(s.slice(4)) && fallend(c.draussen), nameC + ': Innerhalb der Divisionssieger, der Wildcards und der Teams draußen sinkt die Siegquote nie');
+          pruefe(!c.draussen.length || c.draussen[0].quote <= s[6].quote + 1e-9, nameC + ': Das beste Team draußen hat keine bessere Siegquote als der letzte Wildcard-Platz');
+          const plaetze = c.alle.map((t) => t.platz).join(',');
+          pruefe(c.alle.length === 16 && plaetze === '1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16', nameC + ': Alle 16 Teams haben die Plätze 1 bis 16', plaetze);
+          const abstaende = c.alle.filter((t) => t.abstand !== null && t.abstand < 0).map((t) => t.kuerzel);
+          pruefe(abstaende.length === 0, nameC + ': Kein Abstand zum Playoff-Strich ist negativ', abstaende.join(', '));
+        });
+      });
+
+      await gruppe('5. Gleichstandsregeln auf kleinen Beispielen', async () => {
+        // 5a: zwei Teams einer Division, Bilanz gleich: der direkte Vergleich entscheidet.
+        {
+          const spiele = [sp('MIA', 'BUF', 10, 20), sp('NYJ', 'MIA', 10, 20), sp('NE', 'BUF', 20, 10)];
+          const r = ordnen(spiele, ['BUF', 'MIA', 'NE', 'NYJ'], 'division', teamListe);
+          pruefe(kuerzelReihe(r.geordnet) === 'NE,BUF,MIA,NYJ', 'Division, zwei Teams gleich (je 1-1): Bills vor Dolphins, weil sie das Duell gewonnen haben', kuerzelReihe(r.geordnet));
+          pruefe(r.s.nachKuerzel.BUF.hinweise.join(' ').indexOf('direkter Vergleich') !== -1 && r.s.nachKuerzel.BUF.hinweise.join(' ').indexOf('Dolphins') !== -1, 'Beim Sieger steht der Grund „direkter Vergleich“ und der Gegner', JSON.stringify(r.s.nachKuerzel.BUF.hinweise));
+          pruefe(r.s.nachKuerzel.MIA.hinweise.join(' ').indexOf('Hinter den Bills') !== -1, 'Beim Zweiten steht, hinter wem er liegt', JSON.stringify(r.s.nachKuerzel.MIA.hinweise));
+        }
+        // 5b: direkter Vergleich ausgeglichen (1-1), dann zählt die Bilanz in der Division.
+        {
+          const spiele = [sp('PIT', 'CLE', 10, 20), sp('CLE', 'PIT', 10, 20), sp('BAL', 'CLE', 10, 20), sp('PIT', 'CIN', 10, 20), sp('CLE', 'NE', 10, 20), sp('NE', 'PIT', 10, 20)];
+          const r = ordnen(spiele, ['BAL', 'CIN', 'CLE', 'PIT'], 'division', teamListe);
+          pruefe(kuerzelReihe(r.geordnet) === 'CIN,CLE,PIT,BAL', 'Division, Duell 1-1: Browns vor Steelers wegen der besseren Bilanz in der Division (2-1 gegen 1-2)', kuerzelReihe(r.geordnet));
+          pruefe(r.s.nachKuerzel.CLE.hinweise.join(' ').indexOf('Bilanz in der Division') !== -1, 'Der Grund „Bilanz in der Division“ steht bei den Browns', JSON.stringify(r.s.nachKuerzel.CLE.hinweise));
+        }
+        // 5c: drei Teams aus verschiedenen Divisionen: Sieg gegen beide anderen (Sweep), danach das Duell der übrigen zwei.
+        {
+          const spiele = [
+            sp('BUF', 'JAX', 10, 20), sp('CIN', 'JAX', 10, 20), sp('CIN', 'BUF', 10, 20),
+            sp('JAX', 'NE', 10, 20), sp('JAX', 'NE', 10, 20),
+            sp('MIA', 'BUF', 10, 20), sp('BUF', 'NYJ', 10, 20),
+            sp('BAL', 'CIN', 10, 20), sp('BAL', 'CIN', 10, 20)
+          ];
+          const r = ordnen(spiele, ['BUF', 'CIN', 'JAX'], 'wildcard', teamListe);
+          const alleGleich = ['BUF', 'CIN', 'JAX'].every((k) => bilanz(r.s.nachKuerzel[k]) === '2-2');
+          pruefe(alleGleich, 'Beispiel Wildcard, drei Teams: alle stehen 2-2', ['BUF', 'CIN', 'JAX'].map((k) => k + ' ' + bilanz(r.s.nachKuerzel[k])).join(', '));
+          pruefe(kuerzelReihe(r.geordnet) === 'JAX,BUF,CIN', 'Wildcard, drei Teams: Jaguars (Sieg gegen beide) vor Bills (Sieg gegen Bengals) vor Bengals', kuerzelReihe(r.geordnet));
+        }
+        // 5d: zwei Teams aus verschiedenen Divisionen ohne Duell: die Bilanz in der Conference entscheidet.
+        {
+          const spiele = [sp('CLE', 'HOU', 10, 20), sp('HOU', 'DAL', 10, 20), sp('LV', 'KC', 10, 20), sp('SF', 'LV', 10, 20)];
+          const r = ordnen(spiele, ['HOU', 'LV'], 'wildcard', teamListe);
+          pruefe(kuerzelReihe(r.geordnet) === 'HOU,LV', 'Wildcard, zwei Teams ohne Duell (je 1-1): Texans vor Raiders wegen der besseren Bilanz in der Conference (1-0 gegen 0-1)', kuerzelReihe(r.geordnet));
+          pruefe(r.s.nachKuerzel.HOU.hinweise.join(' ').indexOf('Bilanz in der Conference') !== -1, 'Der Grund „Bilanz in der Conference“ steht bei den Texans', JSON.stringify(r.s.nachKuerzel.HOU.hinweise));
+        }
+        // 5e: drei Teams einer Division: erst der direkte Vergleich aller drei, dann das Duell der übrigen zwei.
+        {
+          const spiele = [
+            sp('KC', 'DEN', 10, 20), sp('LV', 'DEN', 10, 20), sp('LV', 'KC', 10, 20),
+            sp('DEN', 'NE', 10, 20), sp('DEN', 'NE', 10, 20),
+            sp('KC', 'NE', 10, 20), sp('NE', 'KC', 10, 20),
+            sp('NE', 'LV', 10, 20), sp('NE', 'LV', 10, 20)
+          ];
+          const r = ordnen(spiele, ['DEN', 'KC', 'LV'], 'division', teamListe);
+          const alleGleich = ['DEN', 'KC', 'LV'].every((k) => bilanz(r.s.nachKuerzel[k]) === '2-2');
+          pruefe(alleGleich, 'Beispiel Division, drei Teams: alle stehen 2-2', ['DEN', 'KC', 'LV'].map((k) => k + ' ' + bilanz(r.s.nachKuerzel[k])).join(', '));
+          pruefe(kuerzelReihe(r.geordnet) === 'DEN,KC,LV', 'Division, drei Teams: Broncos (2-0 untereinander) vor Chiefs (1-1) vor Raiders (0-2)', kuerzelReihe(r.geordnet));
+        }
+        // 5f: drei Teams, im direkten Vergleich scheidet nur eines aus; die verbleibenden zwei beginnen die Regeln von vorn.
+        {
+          const spiele = [
+            sp('LV', 'DEN', 10, 20), sp('LV', 'KC', 10, 20), sp('LAC', 'DEN', 10, 20),
+            sp('DEN', 'NE', 10, 20), sp('DEN', 'NE', 10, 20),
+            sp('KC', 'LAC', 10, 20), sp('NE', 'KC', 10, 20), sp('KC', 'DAL', 10, 20),
+            sp('NE', 'LV', 10, 20), sp('NE', 'LV', 10, 20)
+          ];
+          const r = ordnen(spiele, ['DEN', 'KC', 'LV'], 'division', teamListe);
+          const alleGleich = ['DEN', 'KC', 'LV'].every((k) => bilanz(r.s.nachKuerzel[k]) === '2-2');
+          pruefe(alleGleich, 'Beispiel Division, drei Teams, ein Ausscheider: alle stehen 2-2', ['DEN', 'KC', 'LV'].map((k) => k + ' ' + bilanz(r.s.nachKuerzel[k])).join(', '));
+          pruefe(kuerzelReihe(r.geordnet) === 'DEN,KC,LV', 'Division, drei Teams: Raiders scheiden im direkten Vergleich aus, danach gewinnen die Broncos die Bilanz in der Division (2-0 gegen 1-1) vor den Chiefs', kuerzelReihe(r.geordnet));
+          pruefe(r.s.nachKuerzel.DEN.hinweise.join(' ').indexOf('Bilanz in der Division') !== -1, 'Bei den Broncos steht der Grund „Bilanz in der Division“', JSON.stringify(r.s.nachKuerzel.DEN.hinweise));
+        }
+        // 5g: völlig gleiche Zahlen: Der Gleichstand bleibt offen und wird als offen gekennzeichnet.
+        {
+          const spiele = [sp('CLE', 'HOU', 10, 20), sp('KC', 'LV', 10, 20)];
+          const r = ordnen(spiele, ['HOU', 'LV'], 'wildcard', teamListe);
+          const h = r.s.nachKuerzel.HOU;
+          const l = r.s.nachKuerzel.LV;
+          pruefe(h.offen === true && l.offen === true && h.hinweise.join(' ').indexOf('Münzwurf') !== -1, 'Bei völlig gleichen Zahlen (Texans und Raiders je 20:10, kein Duell, keine gemeinsamen Gegner) steht „Gleichstand offen“ mit Hinweis auf Nettotouchdowns und Münzwurf', JSON.stringify([h.offen, l.offen, h.hinweise]));
+          pruefe(kuerzelReihe(r.geordnet).split(',').sort().join(',') === 'HOU,LV', 'Beide Teams bleiben in der Liste', kuerzelReihe(r.geordnet));
+        }
+        // 5h: Abstand in Spielen, Unentschieden zählt halb.
+        {
+          const a = { s: 8, n: 5, u: 0 };
+          const b = { s: 7, n: 6, u: 0 };
+          const c = { s: 7, n: 5, u: 1 };
+          const d = { s: 6, n: 6, u: 1 };
+          pruefe(P.spieleDifferenz(a, b) === 1 && P.spieleDifferenz(b, a) === -1, 'Abstand: 8-5 liegt ein Spiel vor 7-6 (und 7-6 ein Spiel dahinter)', P.spieleDifferenz(a, b) + ' / ' + P.spieleDifferenz(b, a));
+          pruefe(P.spieleDifferenz(c, d) === 1 && P.spieleDifferenz(a, d) === 1.5, 'Abstand mit Unentschieden: 7-5-1 vor 6-6-1 ein Spiel, 8-5 vor 6-6-1 anderthalb Spiele', P.spieleDifferenz(c, d) + ' / ' + P.spieleDifferenz(a, d));
+        }
+        // 5i: ganze Setzliste einer kleinen Liga: Ein Wildcard-Team darf eine bessere Bilanz haben als ein Divisionssieger.
+        {
+          const spiele = [
+            sp('BUF', 'NE', 10, 20), sp('MIA', 'NE', 10, 20), sp('NYJ', 'NE', 10, 20),
+            sp('MIA', 'BUF', 10, 20), sp('NYJ', 'BUF', 10, 20),
+            sp('LV', 'KC', 10, 20), sp('LAC', 'KC', 10, 20), sp('KC', 'DAL', 10, 20),
+            sp('BAL', 'CIN', 10, 20), sp('CIN', 'SF', 10, 20),
+            sp('HOU', 'JAX', 10, 20), sp('JAX', 'DAL', 10, 20), sp('JAX', 'NO', 10, 20)
+          ];
+          const erg = P.berechnen(spiele, teamListe);
+          const afc = erg.conferences.find((c) => c.name === 'AFC');
+          const erste = afc.setzliste.slice(0, 5).map((t) => t.kuerzel).join(',');
+          pruefe(erste === 'NE,KC,CIN,JAX,BUF', 'Kleine Liga: Setzliste der AFC beginnt mit Patriots (3-0), Chiefs (2-1), Bengals (1-1), Jaguars (1-2) als Divisionssieger und den Bills (2-1) als erster Wildcard', erste);
+          const buf = afc.setzliste[4];
+          const cin = afc.setzliste[2];
+          pruefe(buf.art === 'wildcard' && cin.art === 'division' && buf.quote > cin.quote, 'Die Bills (Wildcard) haben die bessere Bilanz als die Bengals (Divisionssieger), stehen aber dahinter', buf.art + ' ' + buf.quote + ' / ' + cin.art + ' ' + cin.quote);
+          pruefe(afc.setzliste.length === 7 && new Set(afc.setzliste.map((t) => t.kuerzel)).size === 7 && afc.alle.length === 16, 'Die Setzliste hat sieben verschiedene Teams, die ganze Rangliste 16');
+        }
+      });
+
+      await gruppe('6. Lage vom 18.12.2026 (nur bei diesem Datenstand)', async () => {
+        const gleicherStand = plan.stand === '2026-12-18' && ergebnis.stand.gespielt === 209;
+        if (!gleicherStand) {
+          uebersprungen('Setzliste, Bilanzen und Gründe stimmen mit der Lage vom 18.12.2026 überein', 'Datenstand ' + plan.stand + ' mit ' + ergebnis.stand.gespielt + ' gespielten Spielen; die Vorlage gilt nur für den Stand 18.12.2026 mit 209 Spielen');
+          return;
+        }
+        // Die Vorlage stammt aus der ESPN-Playoff-Ansicht vom 18.12.2026 und aus einer eigenen Nachrechnung von Hand mit den NFL-Regeln. Beide stimmen überein.
+        const ERWARTET = {
+          AFC: { seeds: 'BUF,DEN,JAX,CIN,KC,CLE,PIT', draussen: 'NE,HOU,LV,NYJ,BAL,IND,TEN,LAC,MIA' },
+          NFC: { seeds: 'SF,CHI,NYG,CAR,DET,MIN,SEA', draussen: 'LA,GB,WAS,TB,DAL,ARI,PHI,ATL,NO' }
+        };
+        const BILANZ = {
+          BUF: '11-2', DEN: '10-3', JAX: '9-4', CIN: '9-4', KC: '9-4', CLE: '8-5', PIT: '8-5', NE: '7-6', HOU: '5-8', LV: '5-8',
+          SF: '13-1', CHI: '11-2', NYG: '7-5-1', CAR: '7-6', DET: '10-3', MIN: '10-3', SEA: '8-5', LA: '7-6', GB: '7-6', WAS: '6-6-1'
+        };
+        const ABSTAND = { PIT: 1, CLE: 1, KC: 2, NE: 1, HOU: 3, LV: 3, SEA: 1, DET: 3, MIN: 3, LA: 1, GB: 1, WAS: 1.5 };
+        const GRUND = {
+          JAX: ['direkter Vergleich', 'Bengals'], CLE: ['Bilanz in der Division', 'Steelers'], DET: ['direkter Vergleich', 'Vikings'],
+          LA: ['direkter Vergleich', 'Packers'], HOU: ['Bilanz in der Conference', 'Raiders']
+        };
+        const nachKuerzel = {};
+        ergebnis.teams.forEach((t) => { nachKuerzel[t.kuerzel] = t; });
+        ergebnis.conferences.forEach((c) => {
+          const soll = ERWARTET[c.name];
+          pruefe(c.setzliste.map((t) => t.kuerzel).join(',') === soll.seeds, c.name + ': Setzliste Platz 1 bis 7 wie in der Vorlage (' + soll.seeds + ')', c.setzliste.map((t) => t.kuerzel).join(','));
+          pruefe(c.draussen.map((t) => t.kuerzel).join(',') === soll.draussen, c.name + ': Platz 8 bis 16 wie in der Vorlage (' + soll.draussen + ')', c.draussen.map((t) => t.kuerzel).join(','));
+        });
+        const bilanzFehler = Object.keys(BILANZ).filter((k) => bilanz(nachKuerzel[k]) !== BILANZ[k]).map((k) => k + ' ' + bilanz(nachKuerzel[k]) + ' statt ' + BILANZ[k]);
+        pruefe(bilanzFehler.length === 0, 'Die Bilanzen der 20 Teams an der Playoff-Grenze stimmen mit der Vorlage überein', bilanzFehler.join('; '));
+        const abstandFehler = Object.keys(ABSTAND).filter((k) => nachKuerzel[k].abstand !== ABSTAND[k]).map((k) => k + ' ' + nachKuerzel[k].abstand + ' statt ' + ABSTAND[k]);
+        pruefe(abstandFehler.length === 0, 'Der Abstand zum Playoff-Strich stimmt (z. B. Steelers 1 Spiel, Wildcard-Chiefs 2 Spiele, Commanders 1,5 Spiele)', abstandFehler.join('; '));
+        const grundFehler = Object.keys(GRUND).filter((k) => GRUND[k].some((teil) => nachKuerzel[k].hinweise.join(' ').indexOf(teil) === -1)).map((k) => k + ': ' + JSON.stringify(nachKuerzel[k].hinweise));
+        pruefe(grundFehler.length === 0, 'Die Gründe stehen bei den Gleichständen (Jaguars/Bengals, Browns/Steelers, Lions/Vikings, Rams/Packers, Texans/Raiders)', grundFehler.join('; '));
+        const sieger1 = ergebnis.conferences.map((c) => c.setzliste[0].kuerzel + ' ' + c.setzliste[0].art);
+        pruefe(sieger1.join(',') === 'BUF division,SF division', 'Platz 1 ist Bills (AFC) und 49ers (NFC), beide als Divisionssieger', sieger1.join(','));
+        const offene = ergebnis.teams.filter((t) => t.offen && t.platz <= 10).map((t) => t.kuerzel);
+        pruefe(offene.length === 0, 'Bis Platz 10 bleibt in beiden Conferences kein Gleichstand offen', offene.join(', '));
+      });
+
+      await gruppe('7. Die Seite im Rahmen (Bedienung)', async () => {
+        rahmen.src = 'about:blank';
+        await warte(50);
+        await new Promise((fertig, fehler) => {
+          const zeit = setTimeout(() => fehler(new Error('Die Seite wurde nicht geladen.')), 15000);
+          rahmen.addEventListener('load', function einmal() {
+            rahmen.removeEventListener('load', einmal);
+            clearTimeout(zeit);
+            fertig();
+          });
+          rahmen.src = 'playoffs.html?selbsttest=' + Date.now();
+        });
+        const doc = () => rahmen.contentDocument;
+        const el = (id) => doc().getElementById(id);
+        await bis(() => !el('po-wurzel').hidden || !el('fehler').hidden, 'das Playoff-Bild oder eine Fehlermeldung');
+        pruefe(el('fehler').hidden, 'Die Seite zeigt keine Fehlermeldung', el('fehler').textContent);
+        pruefe(!el('po-wurzel').hidden && el('laden').hidden, 'Die Seite ist fertig geladen (Hinweis „wird berechnet“ ist weg)');
+        const stand = el('po-stand').textContent;
+        pruefe(stand.indexOf('Quelle: nflverse (CC BY 4.0)') !== -1 && /Ergebnisse bis \d\d\.\d\d\.\d{4}/.test(stand), 'Oben stehen Stand, Datum der letzten Ergebnisse und die Quelle', stand);
+        const tabs = Array.from(doc().querySelectorAll('#po-tabs button'));
+        pruefe(tabs.length === 2 && tabs.map((b) => b.textContent).join(',') === 'AFC,NFC', 'Zwei Knöpfe wählen die Conference: AFC und NFC', tabs.map((b) => b.textContent).join(','));
+        const zeigeCheck = (conf) => {
+          const listen = Array.from(doc().querySelectorAll('#po-inhalt ol.po-liste'));
+          const zahlen = listen.map((ol) => ol.children.length).join('/');
+          const titel = doc().querySelector('#po-inhalt h2');
+          const gedrueckt = tabs.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent).join(',');
+          pruefe(titel && titel.textContent === conf && gedrueckt === conf, conf + ': Überschrift und gedrückter Knopf passen', (titel ? titel.textContent : 'keine Überschrift') + ' / ' + gedrueckt);
+          pruefe(zahlen === '4/3/3', conf + ': 4 Divisionssieger, 3 Wildcards und 3 Teams draußen sind aufgelistet', zahlen);
+          pruefe(!!doc().querySelector('#po-inhalt .po-strich') && !!doc().querySelector('#po-inhalt details.po-info'), conf + ': Der Playoff-Strich und die Liste der weiteren Teams sind da');
+          const ersteZeile = doc().querySelector('#po-inhalt .po-zeile');
+          pruefe(!!ersteZeile && !!ersteZeile.querySelector('.po-pille.frei') && !!ersteZeile.querySelector('.po-pille.sieger'), conf + ': Platz 1 trägt die Marken „Divisionssieger“ und „Freilos“');
+          const alleNamen = Array.from(doc().querySelectorAll('#po-inhalt .po-zeile .po-name')).map((n) => n.textContent);
+          pruefe(alleNamen.length === 16 && alleNamen.every((n) => n.length > 3), conf + ': Alle 16 Teams stehen mit Namen da', String(alleNamen.length));
+          const breite = doc().documentElement;
+          pruefe(breite.scrollWidth <= breite.clientWidth + 1, conf + ': Auf schmalem Bildschirm (' + breite.clientWidth + ' Pixel) läuft nichts zur Seite über', breite.scrollWidth + ' > ' + breite.clientWidth);
+        };
+        zeigeCheck('AFC');
+        tabs[1].click();
+        zeigeCheck('NFC');
+        const knopf = doc().querySelector('a.quiz-knopf');
+        pruefe(!!knopf && knopf.getAttribute('href') === 'wiki.html', 'Der Knopf unten führt zurück zum Lexikon', knopf ? knopf.getAttribute('href') : 'kein Knopf');
+      });
+    }
+
+    // ---------- Start ----------
+
+    function fazitZeigen() {
+      fazitZeile.hidden = false;
+      if (rot === 0 && gruen > 0) {
+        fazitZeile.className = 'gut';
+        fazitZeile.textContent = 'Alles grün: ' + gruen + ' Prüfungen bestanden.';
+      } else {
+        fazitZeile.className = 'schlecht';
+        fazitZeile.textContent = rot + ' von ' + (gruen + rot) + ' Prüfungen sind fehlgeschlagen. Der Bericht lässt sich kopieren und an James schicken.';
+      }
+      bericht.push('');
+      bericht.push('Ergebnis: ' + gruen + ' bestanden, ' + rot + ' fehlgeschlagen');
+      berichtKnopf.hidden = false;
+    }
+
+    startKnopf.addEventListener('click', async () => {
+      if (window.location.protocol === 'file:') {
+        window.alert('Bitte öffne diese Seite über die Internetadresse der App. Von einer lokalen Datei aus kann der Test die Dateien nicht laden.');
+        return;
+      }
+      startKnopf.disabled = true;
+      berichtKnopf.hidden = true;
+      berichtFeld.hidden = true;
+      fazitZeile.hidden = true;
+      liste.textContent = '';
+      gruen = 0;
+      rot = 0;
+      bericht = ['Football Brain Selbsttest Playoff-Bild, ' + new Date().toLocaleString('de-DE'), navigator.userAgent];
+      try {
+        await testLaufen();
+      } catch (fehler) {
+        pruefe(false, 'Test abgebrochen', fehler && fehler.message ? fehler.message : String(fehler));
+      } finally {
+        rahmen.src = 'about:blank';
+        statusZeile.textContent = '';
+        fazitZeigen();
+        startKnopf.disabled = false;
+      }
+    });
+
+    berichtKnopf.addEventListener('click', () => {
+      const inhalt = bericht.join('\n');
+      berichtFeld.value = inhalt;
+      const vonHand = () => {
+        berichtFeld.hidden = false;
+        berichtFeld.focus();
+        berichtFeld.select();
+        statusZeile.textContent = 'Bitte den Bericht im Feld markieren und von Hand kopieren.';
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(inhalt).then(() => {
+          statusZeile.textContent = 'Bericht kopiert.';
+        }, vonHand);
+      } else {
+        vonHand();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

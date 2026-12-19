@@ -1,0 +1,275 @@
+/* Football Brain: Playoff-Bild (Stand 18.12.2026).
+   Ergänzt wiki.css, modern.css und dunkel.css (diese drei werden vorher geladen) um die Klassen der Seite playoffs.html.
+   Alle eigenen Klassen beginnen mit „po-“. Farben, Rundungen und Schrift kommen aus den Variablen der App; nichts wird nachgeladen. */
+
+/* Die Unterzeile im Kopf ist im Lexikon nur auf der Startseite zu sehen; hier steht dort die Saison. */
+.kopf .datum {
+  display: block;
+}
+
+.po-stand {
+  margin: 0 0 0.8rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--leise);
+}
+
+/* ---------- AFC / NFC wählen ---------- */
+
+.po-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+}
+
+.po-tabs button {
+  min-height: 2.9rem;
+  padding: 0 1rem;
+  font-family: var(--schrift-titel);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--leise);
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+}
+
+.po-tabs button[aria-pressed="true"] {
+  color: #150a02;
+  background: linear-gradient(180deg, #ff9440, #f56c0c);
+  border-color: #ff9440;
+}
+
+/* ---------- Abschnitte ---------- */
+
+.po-titel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 0.8rem;
+  margin: 1.3rem 0 0.5rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--leise);
+}
+
+.po-titel small {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+
+.po-strich {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.1rem 0 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--blau-text);
+}
+
+.po-strich::before,
+.po-strich::after {
+  content: "";
+  flex: 1 1 auto;
+  border-top: 2px dashed var(--blau);
+  opacity: 0.7;
+}
+
+/* ---------- Eine Zeile je Team ---------- */
+
+.po-liste {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.po-zeile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.8rem;
+}
+
+.po-platz {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-family: var(--schrift-titel);
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--titel);
+  background: var(--flaeche);
+  border: 1px solid var(--rand);
+  border-radius: 12px;
+}
+
+.po-division .po-platz {
+  color: #150a02;
+  background: linear-gradient(180deg, #ff9440, #f56c0c);
+  border-color: #ff9440;
+}
+
+.po-wildcard .po-platz {
+  color: var(--blau-text);
+  border-color: var(--blau);
+}
+
+.po-mitte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.po-name {
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--titel);
+  overflow-wrap: anywhere;
+}
+
+.po-marken {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.po-pille {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 1px solid var(--rand);
+  border-radius: 99px;
+}
+
+.po-pille.sieger {
+  color: var(--blau-text);
+  background: rgba(255, 138, 51, 0.14);
+  border-color: rgba(255, 138, 51, 0.5);
+}
+
+.po-pille.wc {
+  color: var(--text);
+  background: var(--flaeche);
+}
+
+.po-pille.frei {
+  color: #ffc04d;
+  background: rgba(255, 192, 77, 0.12);
+  border-color: rgba(255, 192, 77, 0.5);
+}
+
+.po-pille.knapp {
+  color: #150a02;
+  background: #ffb273;
+  border-color: #ffb273;
+}
+
+.po-klein {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--leise);
+}
+
+.po-grund.offen {
+  color: #ffc04d;
+}
+
+.po-bilanz {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  text-align: right;
+}
+
+.po-bilanz b {
+  font-family: var(--schrift-titel);
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--titel);
+  white-space: nowrap;
+}
+
+.po-bilanz small {
+  font-size: 0.68rem;
+  color: var(--leise);
+  white-space: nowrap;
+}
+
+/* ---------- Erklärung und weitere Teams ---------- */
+
+.po-info {
+  margin: 1.1rem 0 0;
+  padding: 0 0.9rem;
+  background: var(--karte);
+  border: 1px solid var(--rand);
+  border-radius: var(--r-karte);
+}
+
+.po-info > summary {
+  display: flex;
+  align-items: center;
+  min-height: 3rem;
+  font-weight: 700;
+  color: var(--titel);
+  cursor: pointer;
+}
+
+.po-info > ol {
+  margin-bottom: 0.9rem;
+}
+
+.po-info ul {
+  margin: 0 0 0.8rem;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.po-info li {
+  margin: 0.35rem 0;
+}
+
+.po-info p {
+  margin: 0 0 0.8rem;
+  font-size: 0.85rem;
+  color: var(--leise);
+}
+
+/* ---------- Schmale Handys ---------- */
+
+@media (max-width: 360px) {
+  .po-zeile {
+    gap: 0.55rem;
+    padding: 0.6rem 0.6rem;
+  }
+
+  .po-platz {
+    width: 2.2rem;
+    height: 2.2rem;
+    font-size: 1.05rem;
+  }
+
+  .po-bilanz b {
+    font-size: 1.05rem;
+  }
+}
